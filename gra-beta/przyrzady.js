@@ -12,7 +12,7 @@
   const NS = 'http://www.w3.org/2000/svg';
   const D = 180 / Math.PI, KN = 1.944;
   const LS = 'regatta.instr.v1';
-  let st = { on: true, x: null, y: null, wMode: 'app', wLcd: 'spd' };
+  let st = { old: true, wind: false, multi: false, x: null, y: null, wMode: 'app', wLcd: 'spd' };
   try { Object.assign(st, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
   const wrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -39,8 +39,8 @@
   border:1px solid #000;border-radius:5px;padding:5px 0;min-height:24px;cursor:pointer}
 #rgInstr .keys button.act{color:#ffd166}
 #rgInstr .keys button:active{background:#0e1215}
-#rgInstrBtn{position:fixed;z-index:41;right:10px;bottom:10px;width:40px;height:40px;border-radius:10px;
-  background:#0c1824e6;border:1px solid #1e3a50;color:#cfe6f5;font-size:18px;cursor:pointer}
+#rgInstr .ins.off{display:none}
+body.rgNoHud #hud{display:none!important}
 @media (max-width:700px){#rgInstr{--iw:112px;gap:5px;padding:4px}#rgInstr .keys button{font-size:7.5px}}
 @keyframes rgBlink{50%{opacity:.25}}
 #rgInstr .alarm{animation:rgBlink .6s steps(1) infinite}`;
@@ -103,15 +103,16 @@
   const box = document.createElement('div');
   box.id = 'rgInstr';
   box.innerHTML = `
-<div class="ins"><div class="brand">WIATR</div>${windSvg()}
+<div class="ins iWind"><div class="brand">WIATR</div>${windSvg()}
   <div class="keys"><button data-k="mode">TRUE/APP</button><button data-k="vmg">VMG</button><button data-k="tack">TACK</button></div></div>
-<div class="ins"><div class="brand">MULTI</div>${multiSvg()}
-  <div class="keys"><button data-k="hide">UKRYJ</button></div></div>`;
-  const btn = document.createElement('button');
-  btn.id = 'rgInstrBtn'; btn.title = 'Przyrządy pokładowe'; btn.textContent = '📟';
+<div class="ins iMulti"><div class="brand">MULTI</div>${multiSvg()}</div>`;
 
   function place() {
-    box.classList.toggle('off', !st.on);
+    box.classList.toggle('off', !st.wind && !st.multi);
+    box.querySelector('.iWind').classList.toggle('off', !st.wind);
+    box.querySelector('.iMulti').classList.toggle('off', !st.multi);
+    document.body.classList.toggle('rgNoHud', !st.old);
+    document.querySelectorAll('.rgPick').forEach(b => b.classList.toggle('sel', !!st[b.dataset.p]));
     if (st.x === null) { box.style.right = '60px'; box.style.bottom = '10px'; box.style.left = box.style.top = ''; }
     else {
       const x = Math.min(Math.max(st.x, 0), innerWidth - 60), y = Math.min(Math.max(st.y, 0), innerHeight - 60);
@@ -119,14 +120,26 @@
     }
   }
   function init() {
-    document.body.appendChild(box); document.body.appendChild(btn); place();
-    btn.addEventListener('click', () => { st.on = !st.on; save(); place(); });
+    document.body.appendChild(box);
+    // wybór przyrządów w menu, w wierszu pod „Pulpit”
+    const anchor = document.getElementById('dashOld');
+    const row = document.createElement('div');
+    row.className = 'mRow';
+    row.innerHTML = '<span class="rLbl">Przyrządy</span>' +
+      '<button type="button" class="steerOpt rgPick" data-p="old">Wskaźniki</button>' +
+      '<button type="button" class="steerOpt rgPick" data-p="wind">Wiatr</button>' +
+      '<button type="button" class="steerOpt rgPick" data-p="multi">Multi</button>';
+    if (anchor && anchor.closest('.mRow')) anchor.closest('.mRow').after(row);
+    row.addEventListener('click', e => {
+      const b = e.target.closest('.rgPick'); if (!b) return;
+      st[b.dataset.p] = !st[b.dataset.p]; save(); place();
+    });
+    place();
     box.addEventListener('click', e => {
       const k = e.target.closest('button') && e.target.closest('button').dataset.k;
       if (k === 'mode') { st.wMode = st.wMode === 'app' ? 'true' : 'app'; if (st.wLcd !== 'spd') st.wLcd = 'spd'; }
       else if (k === 'vmg') st.wLcd = st.wLcd === 'vmg' ? 'spd' : 'vmg';
       else if (k === 'tack') st.wLcd = st.wLcd === 'tack' ? 'spd' : 'tack';
-      else if (k === 'hide') st.on = false;
       save(); place(); paintKeys();
     });
     // przeciąganie za napisy WIATR/MULTI
@@ -176,7 +189,7 @@
   function tick(t) {
     requestAnimationFrame(tick);
     const RG = window.__RG;
-    if (!RG || !st.on) return;
+    if (!RG || (!st.wind && !st.multi)) return;
     const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
     const E = RG.E, se = RG.se;
     const v = E.v || 0, tws = se.speed || 0;
