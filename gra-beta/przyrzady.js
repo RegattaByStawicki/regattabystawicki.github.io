@@ -40,8 +40,11 @@
 #rgInstr .keys button.act{color:#ffd166}
 #rgInstr .keys button:active{background:#0e1215}
 #rgInstr .ins.off{display:none}
-body.rgNoHud #hud{display:none!important}
+body.rgNoHud #hud,body.rgNoHud #gTop{display:none!important}
 @media (max-width:700px){#rgInstr{--iw:112px;gap:5px;padding:4px}#rgInstr .keys button{font-size:7.5px}}
+@media (max-height:500px){#rgInstr{--iw:96px;gap:4px;padding:3px}#rgInstr .keys button{font-size:7px;min-height:20px;padding:3px 0}}
+/* otwarte menu: chowamy przyrządy, żeby nie zasłaniały przycisków wyboru (telefon w poziomie) */
+body:has(#menu:not([style*="none"])) #rgInstr{display:none!important}
 @keyframes rgBlink{50%{opacity:.25}}
 #rgInstr .alarm{animation:rgBlink .6s steps(1) infinite}`;
   document.head.appendChild(css);
@@ -113,7 +116,15 @@ body.rgNoHud #hud{display:none!important}
     box.querySelector('.iMulti').classList.toggle('off', !st.multi);
     document.body.classList.toggle('rgNoHud', !st.old);
     document.querySelectorAll('.rgPick').forEach(b => b.classList.toggle('sel', !!st[b.dataset.p]));
-    if (st.x === null) { box.style.right = '60px'; box.style.bottom = '10px'; box.style.left = box.style.top = ''; }
+    if (st.x === null) {
+      // niski ekran (telefon w poziomie): pod przyciskami u góry, żeby nie zasłaniać suwaka szotów
+      if (innerHeight < 500) {
+        box.style.right = box.style.bottom = '';
+        box.style.top = (st.old ? 56 : 8) + 'px';
+        box.style.left = Math.max(0, (innerWidth - (box.offsetWidth || 200)) / 2) + 'px';
+      }
+      else { box.style.right = '60px'; box.style.bottom = '10px'; box.style.left = box.style.top = ''; }
+    }
     else {
       const x = Math.min(Math.max(st.x, 0), innerWidth - 60), y = Math.min(Math.max(st.y, 0), innerHeight - 60);
       box.style.left = x + 'px'; box.style.top = y + 'px'; box.style.right = box.style.bottom = '';
