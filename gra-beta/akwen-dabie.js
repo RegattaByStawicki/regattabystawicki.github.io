@@ -351,3 +351,11 @@
     else if (n < 600) setTimeout(() => wait(n + 1), 100);
   })(0);
 })();
+// === Pomosty z OSM ===
+if (window.__RG_DABIE_EXTRA && window.__RG_DABIE_EXTRA.piers) {
+  console.log('Pomosty z OSM:', window.__RG_DABIE_EXTRA.piers.length);
+  window.__RG_DABIE_EXTRA.piers.forEach(p => {
+    if (!p.pts || p.pts.length < 2) return;
+    console.log('Pomost:', p.n || '(bez nazwy)', p.pts.length, 'punktów');
+  });
+}
