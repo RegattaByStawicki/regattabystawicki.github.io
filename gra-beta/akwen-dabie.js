@@ -11,6 +11,8 @@
    • Minimapa: window.__rgMini (hak w ME) rysuje własny brzeg.
    • Fale: window.__rgWaveK — jezioro, krótszy rozbieg fali.
    • Ruch na wodzie: window.__rgWp — punkty trasy jachtów-statystów.
+   • Pomosty, nabrzeża, mariny i drogi: akwen-dabie-piers.js (__RG_DABIE_EXTRA, OSM).
+     Pomosty są w masce lądu, więc jacht się o nie zatrzymuje.
    ========================================================================== */
 (function () {
   'use strict';
@@ -19,6 +21,7 @@
   const H = 1.6;                 // wysokość lądu nad wodą
   let RP, R, T, D, X0, Z0, X1, Z1, MW, MH, mask = null, mini = null;
   let grp = null, hidden = [], swiLand = null, cur = 'swi', ui = null, places = [], seen = new Set();
+  let piers = [], roads = [];
 
   /* ---------- dane ---------- */
   function decodeRing(a) {        // delta-kodowane decymetry → [[x,z],…] w układzie gry
@@ -32,6 +35,25 @@
     X0 = D.bb[0] + D.ox; Z0 = D.bb[1] + D.oz; X1 = D.bb[2] + D.ox; Z1 = D.bb[3] + D.oz;
     MW = Math.ceil((X1 - X0) / RES); MH = Math.ceil((Z1 - Z0) / RES);
     places = (D.names || []).map(([n, x, z, r]) => ({ n, x: x + D.ox, z: z + D.oz, r }));
+    const X = window.__RG_DABIE_EXTRA;
+    if (X) {
+      const w = (a) => a.map(([x, z]) => [x + D.ox, z + D.oz]);
+      piers = (X.piers || []).filter((p) => p.pts && p.pts.length >= 2).map((p) => {
+        const pts = w(p.pts), a = pts[0], b = pts[pts.length - 1];
+        const closed = pts.length >= 4 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.5;
+        return { n: p.n, pts, f: !!p.f, m: !!p.m, closed, wd: p.f ? 2.2 : 3 };
+      });
+      roads = (X.roads || []).map((r) => ({ pts: w(r.pts), t: r.t }));
+      for (const m of X.marinas || []) if (m.n) places.push({ n: '⚓ ' + m.n, x: m.x + D.ox, z: m.z + D.oz, r: 90 });
+    }
+  }
+  function tracePiers(ctx, sx, sy, k, fillAreas) {   // pomosty: linie (stroke) i obszary (fill)
+    for (const p of piers) {
+      ctx.beginPath();
+      p.pts.forEach(([x, z], i) => { const px = (x - X0) * k + sx, py = (Z1 - z) * k + sy; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+      if (p.closed) { ctx.closePath(); if (fillAreas) ctx.fill(); }
+      ctx.lineWidth = Math.max(1, p.wd * k); ctx.stroke();
+    }
   }
 
   /* ---------- maska lądu + kolorowa mapa do minimapy ---------- */
@@ -46,6 +68,7 @@
     const c = document.createElement('canvas'); c.width = MW; c.height = MH;
     const x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = '#fff'; tracePolys(x, 0, 0, 1 / RES); x.fill('evenodd');
+    x.strokeStyle = '#fff'; x.lineCap = 'round'; tracePiers(x, 0, 0, 1 / RES, true);
     const d = x.getImageData(0, 0, MW, MH).data;
     mask = new Uint8Array(MW * MH);
     for (let i = 0; i < mask.length; i++) mask[i] = d[i * 4 + 3] > 127 ? 1 : 0;
@@ -55,6 +78,7 @@
     tracePolys(x, 0, 0, 1 / RES);
     x.fillStyle = '#56713f'; x.fill('evenodd');
     x.save(); x.clip('evenodd'); x.strokeStyle = '#9aa067'; x.lineWidth = 9 / RES; x.stroke(); x.restore();
+    x.fillStyle = x.strokeStyle = '#c9a26a'; tracePiers(x, 0, 0, 1 / RES, true);
     mini = c;
   }
   function isLand(x, z) {
@@ -93,6 +117,14 @@
     x.save(); x.clip('evenodd');
     x.strokeStyle = '#8f9156'; x.lineWidth = 16 * k; x.stroke();
     x.strokeStyle = '#a5a066'; x.lineWidth = 7 * k; x.stroke();
+    // drogi z OSM (tylko na lądzie)
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    const RW = { motorway: 14, trunk: 12, primary: 10, secondary: 8, tertiary: 7, residential: 5, unclassified: 5, service: 3.5, track: 3, path: 1.6, footway: 1.6, cycleway: 2 };
+    for (const r of roads) {
+      const wd = RW[r.t] || 3;
+      x.strokeStyle = wd >= 5 ? '#8d8a80' : '#a89c7c'; x.lineWidth = Math.max(0.8, wd * k);
+      x.beginPath(); r.pts.forEach(([px, pz], i) => { const u = (px - X0) * k, v = (Z1 - pz) * k; i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke();
+    }
     x.restore();
     const t = new T.mi(c); t.colorSpace = 'srgb'; t.anisotropy = 4;
     return t;
@@ -213,6 +245,38 @@
     const m = RP.meshOf(parts); m.castShadow = false;
     return m;
   }
+  function pierMesh() {             // pomosty z OSM: deski + pale; pływające niżej i bez pali
+    const parts = [];
+    for (const p of piers) {
+      const deckY = p.f ? 0.45 : 0.95, th = 0.28, wd = p.wd;
+      if (p.closed) {                 // nabrzeże/pomost jako obszar
+        const pts = p.pts.slice(0, -1), sh = new T.qt();
+        pts.forEach(([x, z], i) => (i ? sh.lineTo(x, z) : sh.moveTo(x, z)));
+        const g = new T.fn(sh, { depth: deckY + 1.6, bevelEnabled: false });
+        g.rotateX(Math.PI / 2); g.translate(0, deckY, 0);
+        parts.push({ g, c: p.n && /nabrze/i.test(p.n) ? 0x9a978f : 0x8a6a45, jit: 0.05 });
+        continue;
+      }
+      for (let i = 0; i + 1 < p.pts.length; i++) {
+        const [ax, az] = p.pts[i], [bx, bz] = p.pts[i + 1], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+        if (L < 0.3) continue;
+        const ry = Math.atan2(dx, dz), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+        parts.push({ g: RP.box(wd, th, L + wd * 0.5, mx, deckY - th / 2, mz, ry), c: p.f ? 0x9c7a52 : 0x8a6a45, jit: 0.06 });
+        if (p.f) { parts.push({ g: RP.box(wd * 0.9, 0.35, L, mx, deckY - th - 0.17, mz, ry), c: 0x5b5d60 }); continue; }
+        const n = Math.max(1, Math.round(L / 6));
+        for (let k = 0; k <= n; k++) {   // pale co ok. 6 m po obu stronach
+          const t = k / n, px = ax + dx * t, pz = az + dz * t, ox = Math.cos(ry) * wd * 0.45, oz = -Math.sin(ry) * wd * 0.45;
+          for (const sgn of [-1, 1]) parts.push({ g: RP.cyl(0.13, 0.15, deckY + 2.6, px + ox * sgn, (deckY + 2.6) / 2 - 2.4, pz + oz * sgn, 4), c: 0x4a3a2a });
+        }
+      }
+      // poler na końcu pomostu
+      const [ex, ez] = p.pts[p.pts.length - 1];
+      parts.push({ g: RP.cyl(0.18, 0.22, 0.45, ex, deckY + 0.22, ez, 6), c: 0x2b2f35 });
+    }
+    if (!parts.length) return null;
+    const m = RP.meshOf(parts); m.name = 'dabiePiers'; m.castShadow = true; m.receiveShadow = true;
+    return m;
+  }
   function horizon() {            // Szczecin na zachodnim horyzoncie: zabudowa + Wały Chrobrego (Zamek, katedra)
     const parts = [];
     let s = 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + rnd() * (b - a);
@@ -232,6 +296,7 @@
     try { grp.add(reeds(rings)); } catch (e) { console.warn('[Dąbie szuwary]', e); }
     try { grp.add(vegetation(rings)); } catch (e) { console.warn('[Dąbie roślinność]', e); }
     try { const hz = horizon(); hz && grp.add(hz); } catch (e) { console.warn('[Dąbie horyzont]', e); }
+    try { const pm = pierMesh(); pm && grp.add(pm); } catch (e) { console.warn('[Dąbie pomosty]', e); }
     R.wt.add(grp);           // świat gry jest lustrzany w X (wt.scale.x = -1) — ląd musi być w tej samej grupie
   }
 
@@ -351,11 +416,3 @@
     else if (n < 600) setTimeout(() => wait(n + 1), 100);
   })(0);
 })();
-// === Pomosty z OSM ===
-if (window.__RG_DABIE_EXTRA && window.__RG_DABIE_EXTRA.piers) {
-  console.log('Pomosty z OSM:', window.__RG_DABIE_EXTRA.piers.length);
-  window.__RG_DABIE_EXTRA.piers.forEach(p => {
-    if (!p.pts || p.pts.length < 2) return;
-    console.log('Pomost:', p.n || '(bez nazwy)', p.pts.length, 'punktów');
-  });
-}
