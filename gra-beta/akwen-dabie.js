@@ -321,8 +321,45 @@
       t.y && t.y.group && t.y.group.position.set(t.x, 0, t.z);
     }
   }
+  /* ---------- akwen „Szczecin 1:1” = mapa z projektu World (teren 3D, budynki, trzciny, mosty) ---------- */
+  let sz = null, szMap = null, szLoading = null;
+  const WORLD_LIB = '/World/lib/world-map.js';
+  function szLand(x, z) { return !!szMap && szMap.heightAt(-x, z) > -0.6; }   // świat gry jest lustrzany w X
+  function szWater(cx, cz, rad) {
+    for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, r = 60 + Math.random() * rad, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!szLand(x, z)) return [x, z]; }
+    return null;
+  }
+  function loadSz() {
+    if (szLoading) return szLoading;
+    RP.toast('⏳ Wczytywanie mapy Szczecin 1:1…');
+    szLoading = import(WORLD_LIB).then((m) => m.createWorldMap({ aniso: 8 })).then((map) => {
+      szMap = map; sz = new T.be(); sz.name = 'akwenSzczecin'; sz.scale.x = -1; sz.add(map.group); sz.visible = false;
+      R.wt.add(sz); return sz;
+    });
+    return szLoading;
+  }
+  function leaveSz() { if (sz) sz.visible = false; }
   function setAkwen(name, opts = {}) {
     if (name === cur && !opts.force) { paint(); return; }
+    if (name === 'szczecin') {
+      loadSz().then(() => {
+        if (grp) grp.visible = false;
+        if (swiLand === null) swiLand = window.__rgLand || false;
+        if (!hidden.length) { hidden = swiScenery(); hidden.forEach((o) => (o.visible = false)); }
+        try { R.bi.visible = false; } catch {}
+        cur = 'szczecin'; sz.visible = true;
+        window.__rgLand = szLand; delete window.__rgMini;
+        window.__rgWaveK = 0.4;
+        window.__rgWp = () => szWater(R.E.x, R.E.z, 400) || [R.E.x, R.E.z];
+        window.__rgAkwen = 'szczecin';
+        teleport(0, -140, 0);
+        try { localStorage.setItem(LSK, JSON.stringify('szczecin')); } catch {}
+        moveTraffic(); paint();
+        if (!opts.quiet) RP.toast('🏙️ Akwen: Szczecin i Dąbie 1:1 (start: Centrum Żeglarskie)');
+      }).catch((e) => { console.error('[Szczecin 1:1]', e); RP.toast('⚠ Nie udało się wczytać mapy Szczecin 1:1'); });
+      return;
+    }
+    leaveSz();
     if (name === 'dabie') {
       if (!grp) { try { build(); } catch (e) { console.error('[Dąbie]', e); RP.toast('⚠ Nie udało się zbudować akwenu Dąbie'); return; } }
       cur = 'dabie';
@@ -378,17 +415,18 @@
     row.className = 'mRow'; row.id = 'akwenRow';
     row.innerHTML = '<span class="rLbl">Akwen</span>' +
       '<button type="button" class="steerOpt rgAk" data-ak="swi">🌊 Świnoujście</button>' +
-      '<button type="button" class="steerOpt rgAk" data-ak="dabie">🏞️ Dąbie</button>';
+      '<button type="button" class="steerOpt rgAk" data-ak="dabie">🏞️ Dąbie</button>' +
+      '<button type="button" class="steerOpt rgAk" data-ak="szczecin">🏙️ Szczecin 1:1</button>';
     const note = document.createElement('div');
     note.className = 'mRow'; note.style.marginTop = '-6px';
-    note.innerHTML = '<span class="rLbl"></span><span style="flex:1;font-size:10px;color:var(--dim)">Dąbie = Małe + Duże Dąbie (Szczecin), brzeg i wyspy z OpenStreetMap, skala 1:3 · misje kampanii są na Świnoujściu</span>';
+    note.innerHTML = '<span class="rLbl"></span><span style="flex:1;font-size:10px;color:var(--dim)">Dąbie = Małe + Duże Dąbie (Szczecin), brzeg i wyspy z OpenStreetMap, skala 1:3 · misje kampanii są na Świnoujściu · Szczecin 1:1 = mapa 3D Dąbia i Odry z projektu World (dane GUGiK i OSM)</span>';
     if (anchor && anchor.closest('.mRow')) anchor.closest('.mRow').before(row, note);
     else { const mc = document.getElementById('menuCard'); mc && mc.append(row, note); }
     row.addEventListener('click', (e) => { const b = e.target.closest('.rgAk'); if (b) setAkwen(b.dataset.ak); });
     ui = row; paint();
     // misje kampanii są osadzone na Świnoujściu
     const cs = document.getElementById('campStart');
-    cs && cs.addEventListener('pointerdown', () => { if (cur === 'dabie') setAkwen('swi', { quiet: true }); }, true);
+    cs && cs.addEventListener('pointerdown', () => { if (cur === 'dabie' || cur === 'szczecin') setAkwen('swi', { quiet: true }); }, true);
   }
 
   /* ---------- nazwy miejsc ---------- */
@@ -410,6 +448,7 @@
     window.__rgDabie = { setAkwen, isLand, get cur() { return cur; }, data: D, randomWater, clearance };
     let saved = 'swi'; try { saved = JSON.parse(localStorage.getItem(LSK)) || 'swi'; } catch {}
     if (saved === 'dabie') setAkwen('dabie', { quiet: true });
+    else if (saved === 'szczecin') setAkwen('szczecin', { quiet: true });
   }
   (function wait(n) {
     if (window.__regattaPlus && window.__regattaPlus.R && window.__RG_DABIE) { try { init(); } catch (e) { console.error('[Dąbie init]', e); } }
