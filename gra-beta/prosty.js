@@ -81,16 +81,20 @@ body.rgSimple.rgPlaying #rgSUI { display:flex; }
   #rgHeel { height:66px; } #rgHeelV { font-size:24px; } #rgHint { font-size:13px; }
   #rgSzot { width:82px; }
 }
-/* niski ekran (telefon w poziomie) */
+/* niski ekran (telefon w poziomie): ster w lewym dolnym rogu, szot w prawym, środek ekranu wolny */
 @media (max-height:500px) {
-  #rgSUI { bottom:8px; gap:8px; }
-  #rgSter { width:300px; padding:8px 12px; }
-  #rgSUI h3 { font-size:13px; } #rgSUI .sec { margin-top:4px; }
-  #rgScale { height:32px; } #rgMark { top:14px; border-bottom-width:16px; }
-  #rgStRow button { min-height:38px; font-size:13px; }
-  #rgHeel { height:52px; } #rgHeelV { font-size:20px; } #rgHint { font-size:12px; min-height:18px; }
-  #rgWind svg { height:48px; }
-  #rgSzot { width:80px; } #rgTrack { min-height:80px; } #rgSzVal { font-size:20px; }
+  #rgSUI { left:0; right:0; transform:none; bottom:max(6px, env(safe-area-inset-bottom)); justify-content:space-between; align-items:flex-end;
+    padding:0 max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left)); pointer-events:none; gap:0; }
+  #rgSUI .pnl { pointer-events:auto; border-radius:14px; background:linear-gradient(180deg,rgba(18,44,74,.62),rgba(10,28,50,.7)); }
+  #rgSter { width:230px; padding:6px 10px 8px; }
+  #rgSUI h3 { font-size:11px; } #rgSUI .sec { margin-top:2px; }
+  #rgScale { height:26px; margin:2px 48px 0 0; } #rgMark { top:11px; border-left-width:7px; border-right-width:7px; border-bottom-width:13px; }
+  #rgStRow { margin-top:4px; gap:6px; } #rgStRow button { min-height:40px; font-size:12px; border-radius:10px; }
+  #rgWind { top:4px; right:6px; width:44px; font-size:8px; } #rgWind svg { width:44px; height:40px; }
+  #rgHeel, #rgSUI .sec:has(#rgHeel) { display:none; }
+  #rgHint { font-size:10px; min-height:14px; gap:4px; } #rgHint .ar { font-size:14px; }
+  #rgSzot { width:62px; height:min(200px, calc(100vh - 90px)); padding:6px 4px; }
+  #rgSzot .lb { font-size:9px; margin:2px 0; } #rgTrack { width:46px; min-height:0; } #rgThumb { width:30px; height:30px; } #rgSzVal { font-size:15px; }
 }`;
   document.head.appendChild(css);
 
