@@ -324,7 +324,10 @@
   /* ---------- akwen „Szczecin 1:1” = mapa z projektu World (teren 3D, budynki, trzciny, mosty) ---------- */
   let sz = null, szMap = null, szLoading = null;
   const WORLD_LIB = '/World/lib/world-map.js';
-  function szLand(x, z) { return !!szMap && szMap.heightAt(-x, z) > -0.6; }   // świat gry jest lustrzany w X
+  // mapa przesunięta o SZX na wschód: woda bety ma na środku układu wpisane falochrony Świnoujścia (piana) —
+  // tu nie mogą nachodzić na Szczecin. Świat gry jest lustrzany w X: x_bety = SZX - x_mapy.
+  const SZX = 30000;
+  function szLand(x, z) { return !!szMap && szMap.heightAt(SZX - x, z) > -0.6; }
   function szWater(cx, cz, rad) {
     for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, r = 60 + Math.random() * rad, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!szLand(x, z)) return [x, z]; }
     return null;
@@ -333,7 +336,7 @@
     if (szLoading) return szLoading;
     RP.toast('⏳ Wczytywanie mapy Szczecin 1:1…');
     szLoading = import(WORLD_LIB).then((m) => m.createWorldMap({ aniso: 8 })).then((map) => {
-      szMap = map; sz = new T.be(); sz.name = 'akwenSzczecin'; sz.scale.x = -1; sz.add(map.group); sz.visible = false;
+      szMap = map; sz = new T.be(); sz.name = 'akwenSzczecin'; sz.scale.x = -1; sz.position.x = SZX; sz.add(map.group); sz.visible = false;
       R.wt.add(sz); return sz;
     });
     return szLoading;
@@ -352,7 +355,7 @@
         window.__rgWaveK = 0.4;
         window.__rgWp = () => szWater(R.E.x, R.E.z, 400) || [R.E.x, R.E.z];
         window.__rgAkwen = 'szczecin';
-        teleport(0, -140, 0);
+        teleport(SZX, -140, 0);
         try { localStorage.setItem(LSK, JSON.stringify('szczecin')); } catch {}
         moveTraffic(); paint();
         if (!opts.quiet) RP.toast('🏙️ Akwen: Szczecin i Dąbie 1:1 (start: Centrum Żeglarskie)');
