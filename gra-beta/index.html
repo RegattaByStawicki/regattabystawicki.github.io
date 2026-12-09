@@ -6988,6 +6988,7 @@ RPmod(function (RP) {
 
   /* ---------- model dna: plaża → izobata 10 m ~1,5 km od brzegu, tor 14,5 m ---------- */
   function depthAt(x, z) {
+    if (window.__rgAkwen === 'szczecin' || window.__rgAkwen === 'dabie') return 20;   // akweny śródlądowe: płaskie dno 20 m
     if (z < -88 && Math.abs(x) < 13) return 12.5;                       // kanał Świny
     const d = z + 140; if (d <= 0) return 0;
     let h = 0.6 + 13 * (1 - Math.exp(-d / 900)) + 4 * (1 - Math.exp(-d / 3000));

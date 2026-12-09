@@ -327,7 +327,21 @@
   // mapa przesunięta o SZX na wschód: woda bety ma na środku układu wpisane falochrony Świnoujścia (piana) —
   // tu nie mogą nachodzić na Szczecin. Świat gry jest lustrzany w X: x_bety = SZX - x_mapy.
   const SZX = 30000;
-  function szLand(x, z) { return !!szMap && szMap.heightAt(SZX - x, z) > -0.6; }
+  // i o SZZ na południe: plaża/płycizna Świnoujścia jest wpisana w wodę bety wzdłuż linii z = -140 (cały pas w X)
+  const SZZ = 30000;
+  function szLand(x, z) { return !!szMap && szMap.heightAt(SZX - x, z - SZZ) > -0.6; }
+  // minimapa: woda + ląd z mapy (siatka co 6 px)
+  function szMini(ctx, r, o, w, h) {
+    ctx.fillStyle = '#3d6f8f'; ctx.fillRect(0, 0, w, h);
+    if (!szMap) return true;
+    const E = R.E, st = 6;
+    ctx.fillStyle = '#6f8a4c';
+    for (let py = 0; py < h; py += st) for (let px = 0; px < w; px += st) {
+      const x = E.x + (px + st / 2 - w / 2) / o, z = E.z + (h / 2 - (py + st / 2)) / o;
+      if (szLand(x, z)) ctx.fillRect(px, py, st, st);
+    }
+    return true;
+  }
   function szWater(cx, cz, rad) {
     for (let k = 0; k < 40; k++) { const a = Math.random() * 6.283, r = 60 + Math.random() * rad, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (!szLand(x, z)) return [x, z]; }
     return null;
@@ -336,7 +350,7 @@
     if (szLoading) return szLoading;
     RP.toast('⏳ Wczytywanie mapy Szczecin 1:1…');
     szLoading = import(WORLD_LIB).then((m) => m.createWorldMap({ aniso: 8 })).then((map) => {
-      szMap = map; sz = new T.be(); sz.name = 'akwenSzczecin'; sz.scale.x = -1; sz.position.x = SZX; sz.add(map.group); sz.visible = false;
+      szMap = map; sz = new T.be(); sz.name = 'akwenSzczecin'; sz.scale.x = -1; sz.position.set(SZX, 0, SZZ); sz.add(map.group); sz.visible = false;
       R.wt.add(sz); return sz;
     });
     return szLoading;
@@ -351,11 +365,11 @@
         if (!hidden.length) { hidden = swiScenery(); hidden.forEach((o) => (o.visible = false)); }
         try { R.bi.visible = false; } catch {}
         cur = 'szczecin'; sz.visible = true;
-        window.__rgLand = szLand; delete window.__rgMini;
+        window.__rgLand = szLand; window.__rgMini = szMini;
         window.__rgWaveK = 0.4;
         window.__rgWp = () => szWater(R.E.x, R.E.z, 400) || [R.E.x, R.E.z];
         window.__rgAkwen = 'szczecin';
-        teleport(SZX, -140, 0);
+        teleport(SZX, SZZ - 140, 0);
         try { localStorage.setItem(LSK, JSON.stringify('szczecin')); } catch {}
         moveTraffic(); paint();
         if (!opts.quiet) RP.toast('🏙️ Akwen: Szczecin i Dąbie 1:1 (start: Centrum Żeglarskie)');
