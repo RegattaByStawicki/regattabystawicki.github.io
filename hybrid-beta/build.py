@@ -1,4 +1,4 @@
-"""Pack a separate H-02 from the stock beta without changing its files."""
+"""Pack a separate H-03 from the stock beta without changing its files."""
 import re,sys
 from pathlib import Path
 src=Path(__file__).resolve().parent
@@ -9,9 +9,10 @@ def replace_once(a,b):
  global html
  assert html.count(a)==1,a
  html=html.replace(a,b)
-replace_once('Regatta by Stawicki — REGATTA+', 'REGATTA · BETA H-02 | Dąbie')
-replace_once('l=(38+110*Math.min(Gg/.7,1))*t','l=(window.h02Helm?(24+60*Math.min(Gg/.72,1)):(38+110*Math.min(Gg/.7,1)))*t')
-replace_once('xo(it.target+a*l)','xo(window.h02Helm?Math.max(-36,Math.min(36,it.target+a*l)):it.target+a*l)')
+replace_once('Regatta by Stawicki — REGATTA+', 'REGATTA · BETA H-03 | Dąbie')
+replace_once('l=(38+110*Math.min(Gg/.7,1))*t','l=(window.h03Helm?(68+42*Math.min(Gg/.72,1)):(38+110*Math.min(Gg/.7,1)))*t')
+replace_once('xo(it.target+a*l)','xo(window.h03Helm?Math.max(-36,Math.min(36,it.target+a*l)):it.target+a*l)')
+replace_once("E.heading=Mt(E.heading+E.yawRate*n)", "E.heading=Mt(E.heading+(window.h03Assist||E.yawRate)*n)")
 def script(js):
  return '<script>'+re.sub('</script',lambda m:'<\\/script',js,flags=re.I)+'</script>'
 def inline(m):
@@ -28,6 +29,6 @@ def inline(m):
 html=re.sub(r'<script src="([^"]+)"></script>',inline,html)
 replace_once('</body>',script(read(src/'trial.js'))+'\n</body>')
 # Keep test preferences, autosaves and settings separate.
-html=re.sub(r'\blocalStorage\.(getItem|setItem|removeItem)\(',r'localStorage.\1("h02."+',html)
+html=re.sub(r'\blocalStorage\.(getItem|setItem|removeItem)\(',r'localStorage.\1("h03."+',html)
 assert '/World/' not in html
-Path(sys.argv[1] if len(sys.argv)>1 else 'Regatta-Beta-H02.html').write_text(html,encoding='utf8')
+Path(sys.argv[1] if len(sys.argv)>1 else 'Regatta-Beta-H03.html').write_text(html,encoding='utf8')

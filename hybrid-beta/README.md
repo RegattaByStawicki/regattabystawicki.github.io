@@ -1,11 +1,14 @@
-# H-02 · Dąbie na silniku REGATTA+
+# H-03 · Dąbie na silniku bety
 
-Z katalogu głównego repozytorium wykonaj `python3 hybrid-beta/build.py`. Otwórz Regatta-Beta-H02.html w przeglądarce z WebGL 2 i wybierz turkusowy przycisk na górze menu.
+W katalogu głównym repozytorium wykonaj `python3 hybrid-beta/build.py`. Otwórz Regatta-Beta-H03.html w Chrome lub Edge z WebGL 2. Przycisk „Dąbie · Zacznij płynąć” rozpoczyna swobodną żeglugę. „Dąbie · 3 boje” uruchamia próbę. Oba warianty otwierają ten sam kompaktowy interfejs. Pełny pulpit bety jest w menu.
 
-Generator składa osobny HTML z gra-beta oraz używanego przez betę skryptu regatta-headtrack.js. Zachowuje fizykę, modele, kamery, akwen OSM 1:3 i oryginalny HUD. Pomija zewnętrzną mapę 1:1 i oddziela klucze zapisu ustawień. Łączność sieciowa i śledzenie głowy mogą wymagać dostępu do sieci. Sama próba działa lokalnie.
+## Sterowanie
 
-Podczas próby ster klawiaturowy ma łagodniejszy przyrost i limit 36°. Przycisk Ster przełącza na standardowe 90°. Przeciąganie skali nadal daje pełen zakres. X zmienia trym, T wykonuje zwrot, C przełącza kamerę. Krzyżyk kończy próbę i przywraca zwykłe sterowanie.
+- A i D lub strzałki w lewo i prawo sterują. W prostym trybie wychylenie klawiaturą ograniczone jest do 36°. Suwak steru działa podczas przeciągania.
+- T wykonuje zwrot. W i S wybierają i luzują szot, wyłączając automatyczny trym. X przełącza trym. C zmienia kamerę, P otwiera menu.
+- Przy małej prędkości i kącie wiatru poniżej 32° pojawia się pomoc. B lub kliknięcie uruchamia wspomagane odpadanie. Gra przywraca automatyczny trym i obraca jacht z prędkością 17°/s do osiągnięcia 58° względem wiatru. Ręczne sterowanie anuluje manewr. To asysta szkoleniowa. Start z rozpędem 1,45 m/s. W pozostałym czasie ruch wyznacza fizyka bety.
+- Zbliż się na 15 m do boi. Kliknięcie licznika boi kończy próbę. Czas pochodzi z pętli dodatków.
 
-Trasa powstaje z trzech odcinków na podstawie kierunku wiatru i maski lądu. Zaliczanie w promieniu 15 m, bez obowiązku obchodzenia znaku konkretną burtą. VMG i wiatr pozorny korzystają z prędkości wzdłużnej jak w przyrządach bety. Czas to kroki pętli dodatków, nie zegar regat oficjalnych.
+## Zakres
 
-Testy w Chromium offline obejmowały start, ruch pod żaglami, limit steru, tryb ręczny i zmianę zakresu. Pełnego rejsu i wydajności na sprzęcie gracza nie zweryfikowano. Generator przerywa pracę po zmianie rozpoznawanych fragmentów sterowania w skompilowanym kodzie bety.
+Generator tworzy osobny plik z gra-beta oraz używanego przez betę skryptu regatta-headtrack.js. Zachowuje modele, kamery i mapę Dąbia OSM 1:3. Pomija zewnętrzną mapę 1:1 i oddziela klucze zapisu ustawień. Funkcje sieciowe i śledzenie głowy mogą wymagać internetu. Sam rejs działa offline. Po zmianie rozpoznawanych fragmentów kodu bety generator zatrzyma się do weryfikacji.
