@@ -1,4 +1,4 @@
-/* H-03. Both entry paths use the same controls. No extra physics loop. */
+/* H-04. Both entry paths use the same controls. No extra physics loop. */
 (()=>{
  const $=id=>document.getElementById(id),rad=Math.PI/180
  const css=document.createElement('style')
@@ -21,7 +21,7 @@
  #helm03 #tip03{position:absolute;left:50%;transform:translateX(-50%);top:100px;border-radius:12px;background:#10293af2;color:var(--gold);flex:none;white-space:nowrap}
  #helm03 #leg03{color:var(--gold)}
  #h03go,#free03{display:block;width:100%;margin-bottom:8px}
- @media(max-width:950px){#helm03 .top{gap:10px}#helm03 .extra{display:none}#helm03 .dock{width:32vw;padding:9px}#helm03 button{font-size:12px;padding:5px}}
+ @media(max-width:1030px){#helm03 .top{gap:10px}#helm03 .extra{display:none}#helm03 .dock{width:32vw;padding:9px}#helm03 button{font-size:12px;padding:5px}}
  @media(max-width:700px),(max-height:490px){#helm03 .top{top:6px;padding:5px 9px;gap:10px}#helm03 .opt{display:none}#helm03 b,#helm03 .speed b{font-size:15px}#helm03 small{font-size:8px}#helm03 .dock{bottom:6px;width:36vw;gap:4px;padding:6px}#helm03 .left{left:5px}#helm03 .right{right:5px}#helm03 #tip03{top:62px}#helm03 button{min-height:32px;font-size:11px;padding:3px}#helm03 .row{gap:3px}}
  @media(max-width:510px){#helm03 .top{top:60px}#helm03 #tip03{top:116px}#helm03 .dock{width:46vw}}
  `
@@ -36,7 +36,7 @@
  <div class="opt"><small>TWS · KN</small><b id="tws03"></b></div>
  <div class="extra"><small>PRZECHYŁ</small><b id="heel03"></b></div>
  <div class="extra"><small>VMG · KN</small><b id="vmg03"></b></div>
- <button id="leg03" hidden></button></div>
+ <button id="quarter04" class="opt">Widok rufy</button><button id="leg03" hidden></button></div>
  <button id="tip03" hidden></button>
  <div class="left dock card">
  <div class="row"><small>STER</small><span id="rud03"></span></div>
@@ -52,6 +52,12 @@
  function init(){
   const rp=window.__regattaPlus,d=window.__rgDabie
   if(!rp?.actions||!d||!$('rgSUI'))return setTimeout(init,100)
+  window.h4Beam=true
+  $('quarter04').onclick=()=>{
+   window.h4Beam=!window.h4Beam
+   rp.R.Pe.mode=0;rp.R.Pe.fpp=false
+   $('quarter04').textContent=window.h4Beam?'Widok rufy':'Widok żagli'
+  }
   const R=rp.R,{E,se,T,wt}=R
   let assist=0,drag=false,first=true,reset=false
   const stop=()=>{
@@ -115,7 +121,7 @@
    if(!E.fokTarget)rp.actions.fok()
    if(!E.grotTarget)rp.actions.grot()
    if(!auto())rp.actions.autoTrim()
-   rp.lastSheetInput=-10;R.cs(Math.min(1,Math.max(0,(Math.abs(R.Pn())/rad-30)/150+.03)))
+   rp.lastSheetInput=-10;R.cs(window.h4Trim())
    first=false
   }
   $('startBtn').addEventListener('click',()=>{
@@ -178,7 +184,7 @@
    $('spd03').textContent=(E.v*1.944).toFixed(1)
    $('hdg03').textContent=(Math.round(E.heading/rad)%360+360)%360+'°'
    $('wind03').textContent=(a<0?'L ':'P ')+Math.round(angle)+'°'
-   $('tws03').textContent=(se.speed*1.944).toFixed(1)
+   $('tws03').textContent=((se.speed+(se.gust||0))*1.944).toFixed(1)
    $('heel03').textContent=Math.round(Math.abs(E.heel)/rad)+'°'
    $('vmg03').textContent=(E.v*Math.cos(a)*1.944).toFixed(1)
    $('rud03').textContent=(Math.abs(E.rudder)<.5?'':E.rudder<0?'L ':'P ')+Math.round(Math.abs(E.rudder))+'°'
